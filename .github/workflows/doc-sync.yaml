@@ -18,7 +18,7 @@ jobs:
         env:
           GITHUB_EVENT_WORKFLOW_RUN_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: UpStreamPay/usp-doc
           token: ${{ secrets.DEMOS_ADMIN_ACCES_TOKEN }}
