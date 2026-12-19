@@ -60,7 +60,7 @@ type PaymentContext = {
   currency: string;
   order: Record<string, unknown>;
   // Sent on the payment so the backend can complete it with the cardholder's
-  // `ip_address` — the 3DS `browserIP` (see shared/proxy.ts / browserData).
+  // `ip_address` — the 3DS `browserIP`, which Alfred captures itself.
   customer: CustomerInfo;
   partner: string;
   method: string;
