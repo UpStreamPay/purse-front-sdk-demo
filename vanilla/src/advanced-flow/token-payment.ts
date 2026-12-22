@@ -62,8 +62,8 @@ type PaymentContext = {
   amount: number;
   currency: string;
   order: Record<string, unknown>;
-  // Required by create_payment so the wallet_token resolves to its owner, and
-  // the node the browser IP rides on (see shared/proxy.ts / clientIp).
+  // Required by create_payment so the wallet_token resolves to its owner; Alfred
+  // adds the cardholder's browser IP to it.
   customer: CustomerInfo;
 };
 let paymentContext: PaymentContext | null = null;

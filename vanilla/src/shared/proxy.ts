@@ -33,9 +33,8 @@ function entityScope(): { entity_id?: string } {
  * absent: they cannot be read from the page, and in a server-to-server payment
  * call Orchestration cannot harvest them either (the request comes from the
  * merchant's server, not the cardholder's browser). The merchant backend
- * captures them from the cardholder's own request — Alfred does it on
- * /create_payment. The third such field, the browser IP, is read back from the
- * proxy and sent on the customer node instead (see clientIp()).
+ * captures them from the cardholder's own request, and the browser IP with
+ * them (`customer.ip_address`) — Alfred does it on /create_payment.
  */
 export function browserData() {
   return {
@@ -56,50 +55,7 @@ export type CustomerInfo = {
   type: 'PERSON';
   email?: string;
   locale?: string;
-  // The 3DS `browserIP` — read back from the proxy, which is the hop that sees
-  // the cardholder's address, and replaced by a routable stand-in on a local
-  // run (see clientIp()).
-  ip_address?: string;
 };
-
-/**
- * Stand-in browser IP for local runs. In dev the proxy sees the loopback
- * (`::1` / `127.0.0.1`), and a 3DS AReq needs a publicly routable address —
- * so a real one is sent instead of the address of this machine's own stack.
- */
-const FALLBACK_BROWSER_IP = '87.165.249.90';
-
-// Loopback, RFC 1918, link-local and CGNAT — anything a 3DS Server cannot make
-// sense of as a cardholder address.
-function isRoutable(ip: string): boolean {
-  if (/^(::1|::|0\.0\.0\.0)$/.test(ip)) return false;
-  if (/^127\./.test(ip) || /^10\./.test(ip) || /^192\.168\./.test(ip)) return false;
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(ip)) return false;
-  if (/^169\.254\./.test(ip) || /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(ip)) return false;
-  // Unique-local / link-local IPv6.
-  if (/^f[cd]/i.test(ip) || /^fe80:/i.test(ip)) return false;
-  return true;
-}
-
-/**
- * The browser IP to send as `customer.ip_address`.
- *
- * A page cannot read its own address, so it is read back from the proxy: Alfred
- * reports it on /env (`clientIp`) exactly as it would fill it in itself. When
- * that is a local address — or the proxy is unreachable or too old to report
- * one — FALLBACK_BROWSER_IP is used, so the payload always carries an address
- * 3DS can work with.
- */
-export async function clientIp(): Promise<string> {
-  try {
-    const res = await fetch(`${proxyBase()}/env`);
-    if (!res.ok) return FALLBACK_BROWSER_IP;
-    const { clientIp } = (await res.json()) as { clientIp?: string };
-    return clientIp && isRoutable(clientIp) ? clientIp : FALLBACK_BROWSER_IP;
-  } catch {
-    return FALLBACK_BROWSER_IP;
-  }
-}
 
 export type OrderInfo = {
   amount: number;
@@ -150,7 +106,6 @@ export async function fetchOrder(): Promise<OrderInfo> {
     type: "PERSON",
     email: billing.email,
     locale: c.locale_code,
-    ip_address: await clientIp(),
   };
 
   return {
