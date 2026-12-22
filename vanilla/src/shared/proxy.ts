@@ -146,8 +146,13 @@ export async function fetchOrder(): Promise<OrderInfo> {
     },
   };
 
+  // The configured customer wins over the sample order's: a saved card only
+  // pays for the customer it was saved for, and every call of the flow
+  // (eligible_solutions included) has to name that same customer.
+  const customerReference = getEnv("VITE_PURSE_CUSTOMER_REFERENCE") || c.reference;
+
   const customer: CustomerInfo = {
-    reference: c.reference,
+    reference: customerReference,
     type: "PERSON",
     email: billing.email,
     locale: c.locale_code,
@@ -159,7 +164,7 @@ export async function fetchOrder(): Promise<OrderInfo> {
     currency: o.currency_code,
     v2Order,
     customer,
-    customerReference: c.reference,
+    customerReference,
     eligibleBody: {
       ...entityScope(),
       amount: o.amount,
@@ -278,12 +283,38 @@ export async function pollPayment(
  */
 export async function fetchCustomerTokens(
   customerReference: string,
-): Promise<unknown> {
+): Promise<{ tokens?: WalletToken[] }> {
   const id = entityId();
   const scope = id ? `entity/${encodeURIComponent(id)}/` : "";
   const ref = encodeURIComponent(customerReference);
   const res = await fetch(`${proxyBase()}/${scope}tokens/${ref}`);
   if (!res.ok)
-    throw new Error(`Wallet tokens failed: ${res.status} ${res.statusText}`);
+    throw new Error(
+      `Wallet tokens failed: ${res.status} ${res.statusText}${await detail(res)}`,
+    );
   return res.json();
+}
+
+// A saved token as returned by the wallet list endpoint (subset of fields used).
+export type WalletToken = {
+  id: string;
+  status: string;
+  expiration_date?: string;
+  created_at?: string;
+  updated_at?: string;
+  description?: { display_token?: string; brand_name?: string; holder_name?: string };
+  scope: { partner: string; method: string };
+};
+
+/**
+ * The customer's chargeable saved cards, newest first: only active credit-card
+ * tokens can pay (skip inactive tokens and non-card methods like PayPal / gift
+ * cards).
+ */
+export async function fetchSavedCards(customerReference: string): Promise<WalletToken[]> {
+  const { tokens = [] } = await fetchCustomerTokens(customerReference);
+  return tokens
+    .filter((t) => t.status === "ACTIVE" && t.scope?.method === "creditcard")
+    // created_at is ISO, so lexical compare is chronological.
+    .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
 }

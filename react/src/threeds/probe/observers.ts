@@ -180,18 +180,22 @@ function watchDom(): void {
         for (const nested of node.querySelectorAll('iframe, form')) record(nested);
       }
       // The 3DS Method frame is torn down once the ACS has called back. Worth
-      // showing: it is the moment the invisible step finishes.
+      // showing: it is the moment the invisible step finishes. The Secure Fields
+      // frames go too when an instance is destroyed (mode switch, 3DS toggle),
+      // which is how the timeline tells the live form from the earlier ones.
       for (const node of record_.removedNodes) {
-        if (node instanceof HTMLIFrameElement && /3ds|threeds/i.test(node.name)) {
+        if (!(node instanceof Element)) continue;
+        const frames = node instanceof HTMLIFrameElement ? [node] : [...node.querySelectorAll('iframe')];
+        for (const frame of frames) {
           emit({
             kind: 'iframe',
-            name: `${node.name} (removed)`,
-            src: node.src || '(about:blank)',
+            name: `${frame.name || '(unnamed)'} (removed)`,
+            src: frame.src || '(about:blank)',
             width: 0,
             height: 0,
             concealed: true,
           });
-          REVEALED.delete(node);
+          REVEALED.delete(frame);
         }
       }
     }

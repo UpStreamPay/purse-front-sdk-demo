@@ -9,6 +9,8 @@ const LABELS: Record<EnvKey, string> = {
     VITE_PURSE_PROXY_URL: 'Proxy URL',
     VITE_PURSE_API_ORIGIN: 'API Origin',
     VITE_PURSE_DROPIN_URL: 'Drop-in URL',
+    VITE_PURSE_WALLET_TOKEN_ID: 'Wallet token ID',
+    VITE_PURSE_CUSTOMER_REFERENCE: 'Customer reference',
 };
 
 const HINTS: Record<EnvKey, string> = {
@@ -20,6 +22,8 @@ const HINTS: Record<EnvKey, string> = {
     VITE_PURSE_PROXY_URL: 'merchant backend proxy (advanced flow)',
     VITE_PURSE_API_ORIGIN: 'Purse API origin the 3DS challenge posts back from (defaults per environment)',
     VITE_PURSE_DROPIN_URL: 'Drop-in build for the session-flow 3DS scenario',
+    VITE_PURSE_WALLET_TOKEN_ID: 'saved card to pay with (oneWallet token id)',
+    VITE_PURSE_CUSTOMER_REFERENCE: 'owner of the saved card',
 };
 
 function updateBadge(

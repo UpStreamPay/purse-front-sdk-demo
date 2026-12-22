@@ -1,5 +1,5 @@
 import { loadSecureFields, type Securefields } from '@purse-eu/web-sdk';
-import { getSecureFieldsEnvironment } from './env';
+import { loadSecureFieldsSdk } from './load-secure-fields';
 import type { DemoBrandPills } from '../components/demo-brand-pills';
 
 // Precise types inferred from the SDK, so callers stay type-safe without the
@@ -56,9 +56,7 @@ type BootOptions = {
  * types, hence the cast (see env.ts / getSecureFieldsEnvironment).
  */
 export async function bootSecureFields(opts: BootOptions): Promise<SecureFieldsHandle> {
-  const { initSecureFields } = await loadSecureFields(
-    getSecureFieldsEnvironment() as Parameters<typeof loadSecureFields>[0],
-  );
+  const { initSecureFields } = await loadSecureFieldsSdk();
 
   let selectedBrand: Securefields.Brand | null = null;
 

@@ -124,6 +124,12 @@ async function createSession(): Promise<{ id: string; widgetData: string; order:
   // Orchestration sends the shopper to shopper_redirection_url once the session ends.
   const back = returnUrl();
   order.order = { ...order.order, redirection: back, success: back, failure: back };
+  // Same customer as the advanced flow (see fetchOrder): the session only offers
+  // the saved cards of the customer it names.
+  const customerReference = getEnv('VITE_PURSE_CUSTOMER_REFERENCE');
+  if (customerReference) {
+    order.order.customer = { ...order.order.customer, reference: customerReference };
+  }
 
   const res = await fetch(`${proxyBase()}/orchestration_session${entityQuery()}`, {
     method: 'POST',

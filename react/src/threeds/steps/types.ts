@@ -110,4 +110,6 @@ export type Facts = {
   threeDSServerTransID?: string;
   /** 3DS armed on this submit — the steps it covers say "3DS off" when not. */
   armed: boolean;
+  /** Paying with a card saved in oneWallet: no form, threeDSSavedCard() instead of submit(). */
+  savedCard: boolean;
 };

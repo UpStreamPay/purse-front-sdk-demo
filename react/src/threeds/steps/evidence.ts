@@ -50,6 +50,16 @@ function methodEvidenceOf(events: ProbeEvent[], w: Window): ProbeEvent[] {
   });
 }
 
+/** The visible frames still on the page: a destroyed instance's frames drop out. */
+function liveFormFrames(events: ProbeEvent[]): ProbeEvent[] {
+  const removed = new Set(
+    events.flatMap(e =>
+      e.kind === 'iframe' && e.name.endsWith(' (removed)') ? [e.name.slice(0, -' (removed)'.length)] : [],
+    ),
+  );
+  return events.filter(e => e.kind === 'iframe' && !e.concealed && !removed.has(e.name));
+}
+
 export function collectEvidence(events: ProbeEvent[], w: Window) {
   const methodEvidence = methodEvidenceOf(events, w);
 
@@ -58,7 +68,7 @@ export function collectEvidence(events: ProbeEvent[], w: Window) {
     eligibleCalls: httpPath(events, /eligible_solutions/),
     paymentCalls: httpPath(events, /create_payment/),
     confirmCalls: httpPath(events, /\/payment\/[0-9a-f-]{8}/i),
-    formFrames: events.filter(e => e.kind === 'iframe' && !e.concealed),
+    formFrames: liveFormFrames(events),
     // A call during the submit whose path reads as the authentication chain.
     versioningCalls: events.filter(
       e => isHttp(e) && within(e, w) && /3ds|three.?ds|version|authenticat/i.test(e.path),

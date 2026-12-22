@@ -9,6 +9,8 @@ export const ENV_KEYS = [
     'VITE_PURSE_PROXY_URL',
     'VITE_PURSE_API_ORIGIN',
     'VITE_PURSE_DROPIN_URL',
+    'VITE_PURSE_WALLET_TOKEN_ID',
+    'VITE_PURSE_CUSTOMER_REFERENCE',
 ] as const;
 
 export type EnvKey = (typeof ENV_KEYS)[number];
@@ -22,6 +24,8 @@ const BUILD_DEFAULTS: Record<EnvKey, string> = {
     VITE_PURSE_PROXY_URL: import.meta.env.VITE_PURSE_PROXY_URL ?? '',
     VITE_PURSE_API_ORIGIN: import.meta.env.VITE_PURSE_API_ORIGIN ?? '',
     VITE_PURSE_DROPIN_URL: import.meta.env.VITE_PURSE_DROPIN_URL ?? '',
+    VITE_PURSE_WALLET_TOKEN_ID: import.meta.env.VITE_PURSE_WALLET_TOKEN_ID ?? '',
+    VITE_PURSE_CUSTOMER_REFERENCE: import.meta.env.VITE_PURSE_CUSTOMER_REFERENCE ?? '',
 };
 
 export function getEnv(key: EnvKey): string {
@@ -80,6 +84,7 @@ export const DEMO_ENV_KEYS = {
         'VITE_PURSE_PROXY_URL',
         'VITE_PURSE_ENTITY_ID',
         'VITE_PURSE_API_ORIGIN',
+        'VITE_PURSE_CUSTOMER_REFERENCE',
     ],
 } as const satisfies Record<string, readonly EnvKey[]>;
 

@@ -1,5 +1,5 @@
-import { loadSecureFields } from '@purse-eu/web-sdk';
-import { getApiOrigin, getSecureFieldsEnvironment } from './env';
+import { getApiOrigin } from './env';
+import { loadSecureFieldsSdk } from './load-secure-fields';
 
 /**
  * 3DS challenge helpers, shared by both demos (plain TS — React reaches them through `@shared`).
@@ -95,15 +95,8 @@ type ChallengeModule = {
  * navigation. The outcome is authoritative server-side; confirm the payment through your backend.
  */
 export async function runChallenge(options: ChallengeOptions): Promise<ChallengeResult> {
-  // The already-loaded bundle first: `loadSecureFields()` appends a fresh <script>
-  // on every call (it memoizes nothing), so calling it again mid-checkout would
-  // re-execute the SDK underneath the live Secure Fields instance.
-  const loaded = (window as unknown as { PurseSecureFields?: ChallengeModule }).PurseSecureFields;
-  const module =
-    loaded ??
-    ((await loadSecureFields(
-      getSecureFieldsEnvironment() as Parameters<typeof loadSecureFields>[0],
-    )) as unknown as ChallengeModule);
+  // Memoized: the instance already mounted is reused, never re-executed under it.
+  const module = (await loadSecureFieldsSdk()) as unknown as ChallengeModule;
 
   return module.threeDSChallenge({
     challengeData: options.challengeData,

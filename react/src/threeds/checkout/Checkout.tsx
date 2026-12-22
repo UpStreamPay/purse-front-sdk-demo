@@ -18,6 +18,13 @@ export function Checkout({ checkout }: { checkout: CheckoutState }) {
     revealed,
     toggleReveal,
     formReady,
+    savedCardMode,
+    setSavedCardMode,
+    savedCard,
+    setSavedCard,
+    wallet,
+    walletLoading,
+    loadWallet,
     paying,
     challenging,
     challengeOpen,
@@ -26,6 +33,11 @@ export function Checkout({ checkout }: { checkout: CheckoutState }) {
     derived,
     pay,
   } = checkout;
+
+  const canPay =
+    formReady &&
+    (!savedCardMode ||
+      !!(savedCard.walletTokenId && savedCard.entityId && savedCard.customerReference));
 
   return (
     <section className="rounded-2xl border border-border bg-surface p-5">
@@ -61,13 +73,69 @@ export function Checkout({ checkout }: { checkout: CheckoutState }) {
         </div>
       )}
 
+      <div className="mb-3">
+        <Toggle
+          checked={savedCardMode}
+          onChange={setSavedCardMode}
+          label="Pay with a saved card"
+          hint="threeDSSavedCard() — the card stays in oneWallet"
+        />
+      </div>
+
       <div className="relative flex flex-col gap-2.5">
-        <Field label="Card number" id="sf-pan" />
-        <Field label="Cardholder" id="sf-name" />
-        <div className="grid grid-cols-2 gap-2.5">
-          <Field label="Expiry" id="sf-exp" />
-          <Field label="CVV" id="sf-cvv" />
-        </div>
+        {savedCardMode ? (
+          <>
+            <TextInput
+              label="Merchant (entity id, ↻ Restart to apply)"
+              value={savedCard.entityId}
+              onChange={entityId => setSavedCard({ entityId })}
+            />
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <TextInput
+                  label="Customer reference (↻ Restart to apply)"
+                  value={savedCard.customerReference}
+                  onChange={customerReference => setSavedCard({ customerReference })}
+                />
+              </div>
+              <button
+                onClick={loadWallet}
+                disabled={walletLoading || !savedCard.customerReference}
+                className="h-[44px] rounded-[10px] border border-border bg-white px-3 text-xs cursor-pointer hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-45 font-[inherit]"
+              >
+                {walletLoading ? 'Loading…' : 'Load wallet'}
+              </button>
+            </div>
+            {wallet && wallet.length > 0 && (
+              <Pills
+                items={wallet}
+                keyOf={t => t.id}
+                labelOf={t =>
+                  [t.description?.display_token ?? t.id, t.description?.brand_name, t.scope.partner]
+                    .filter(Boolean)
+                    .join(' · ')
+                }
+                selected={t => t.id === savedCard.walletTokenId}
+                onSelect={t => setSavedCard({ walletTokenId: t.id })}
+              />
+            )}
+            <TextInput
+              label="Wallet token id"
+              value={savedCard.walletTokenId}
+              onChange={walletTokenId => setSavedCard({ walletTokenId })}
+            />
+            <Field label="CVV" id="sf-cvv" />
+          </>
+        ) : (
+          <>
+            <Field label="Card number" id="sf-pan" />
+            <Field label="Cardholder" id="sf-name" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <Field label="Expiry" id="sf-exp" />
+              <Field label="CVV" id="sf-cvv" />
+            </div>
+          </>
+        )}
         {paying && <div className="scanning absolute inset-0 overflow-hidden rounded-xl" />}
 
         <ChallengePanel
@@ -78,7 +146,7 @@ export function Checkout({ checkout }: { checkout: CheckoutState }) {
         />
       </div>
 
-      {brands.length > 1 && (
+      {!savedCardMode && brands.length > 1 && (
         <div className="mt-3">
           <Label>Co-branded — pick a network</Label>
           <Pills
@@ -92,12 +160,14 @@ export function Checkout({ checkout }: { checkout: CheckoutState }) {
       )}
 
       <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3">
-        <Toggle
-          checked={threeDS}
-          onChange={setThreeDS}
-          label="Arm 3DS on submit"
-          hint="threeDS: { enabled: true } — versioning + device fingerprint"
-        />
+        {!savedCardMode && (
+          <Toggle
+            checked={threeDS}
+            onChange={setThreeDS}
+            label="Arm 3DS on submit"
+            hint="threeDS: { enabled: true } — versioning + device fingerprint"
+          />
+        )}
         <Toggle
           checked={revealed}
           onChange={toggleReveal}
@@ -108,10 +178,10 @@ export function Checkout({ checkout }: { checkout: CheckoutState }) {
 
       <button
         onClick={pay}
-        disabled={!formReady || paying || !picked}
+        disabled={!canPay || paying || !picked}
         className="mt-4 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer border-0 font-[inherit]"
       >
-        {paying ? 'Authenticating…' : formReady ? 'Pay' : 'Loading Secure Fields…'}
+        {paying ? 'Authenticating…' : canPay ? 'Pay' : formReady ? 'Fill in the saved card' : 'Loading Secure Fields…'}
       </button>
     </section>
   );
@@ -122,5 +192,27 @@ function Label({ children }: { children: React.ReactNode }) {
     <p className="m-0 mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
       {children}
     </p>
+  );
+}
+
+function TextInput({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="block">
+      <Label>{label}</Label>
+      <input
+        value={value}
+        onChange={e => onChange(e.target.value.trim())}
+        spellCheck={false}
+        className="sf-field w-full font-mono text-[13px] outline-none"
+      />
+    </label>
   );
 }

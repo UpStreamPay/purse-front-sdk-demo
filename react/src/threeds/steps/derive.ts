@@ -37,8 +37,9 @@ const MARKS = [
  * @param armed live state of the 3DS toggle. Read from the caller, not the log:
  * the `3ds:armed` mark only lands once Secure Fields is ready, so the 3DS steps
  * would read "3DS off" for the seconds before the form mounts.
+ * @param savedCard paying with a saved card — same chain, entered without a form.
  */
-export function derive(events: ProbeEvent[], armed: boolean): Derived {
+export function derive(events: ProbeEvent[], armed: boolean, savedCard = false): Derived {
   const marks = Object.fromEntries(MARKS.map(label => [label, mark(events, label)]));
   const w = submitWindow(events);
   const evidence = collectEvidence(events, w);
@@ -88,6 +89,7 @@ export function derive(events: ProbeEvent[], armed: boolean): Derived {
       | { three_ds_server_trans_id?: string }
       | undefined)?.three_ds_server_trans_id,
     armed,
+    savedCard,
   };
 
   return {

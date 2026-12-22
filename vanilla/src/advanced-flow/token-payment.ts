@@ -5,9 +5,10 @@ import {
   proxyBase,
   browserData,
   createPayment,
-  fetchCustomerTokens,
   fetchOrder,
+  fetchSavedCards,
   type CustomerInfo,
+  type WalletToken,
 } from '../shared/proxy';
 import { bootSecureFields } from '../shared/secure-fields';
 import type { DemoButton } from '../components/demo-button';
@@ -38,24 +39,10 @@ import { mountDebugPanel } from '../shared/debug-panel';
 
 const payBtn = document.querySelector<DemoButton>('demo-button')!;
 
-// A saved token as returned by the wallet list endpoint (subset of fields used).
-type WalletToken = {
-  id: string;
-  status: string;
-  expiration_date?: string;
-  created_at?: string;
-  updated_at?: string;
-  description?: { display_token?: string; brand_name?: string; holder_name?: string };
-  scope: { partner: string; method: string };
-};
-
 // ISO timestamp → YYYY-MM-DD (drop the time); '—' when absent.
 const day = (iso?: string) => (iso ? iso.slice(0, 10) : '—');
 // ISO date → MM/YYYY.
 const monthYear = (iso?: string) => (iso ? `${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
-
-// The wallet endpoint wraps the tokens in an envelope.
-type WalletTokensResponse = { tokens?: WalletToken[] };
 
 type PaymentContext = {
   amount: number;
@@ -74,13 +61,7 @@ async function loadSavedCards(customerReference: string) {
   // Alfred proxies the wallet list. The merchant comes from the configured
   // Entity ID when there is one, and otherwise from the proxy's own default —
   // see proxy.ts / entityId().
-  const body = (await fetchCustomerTokens(customerReference)) as WalletTokensResponse;
-  // Only active credit-card tokens can be charged via this CVV + create_payment
-  // flow (skip inactive tokens and non-card methods like PayPal / gift cards).
-  const tokens = (body.tokens ?? [])
-    .filter(t => t.status === 'ACTIVE' && t.scope?.method === 'creditcard')
-    // Newest first (created_at is ISO, so lexical compare is chronological).
-    .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''));
+  const tokens = await fetchSavedCards(customerReference);
 
   if (tokens.length === 0) {
     showNotice('No active saved cards for this customer — run the Complete Payment demo with "Save this card" first.');

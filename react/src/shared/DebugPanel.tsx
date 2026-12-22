@@ -10,6 +10,8 @@ const LABELS: Record<EnvKey, string> = {
     VITE_PURSE_PROXY_URL: 'Proxy URL',
     VITE_PURSE_API_ORIGIN: 'API Origin',
     VITE_PURSE_DROPIN_URL: 'Drop-in URL',
+    VITE_PURSE_WALLET_TOKEN_ID: 'Wallet token ID',
+    VITE_PURSE_CUSTOMER_REFERENCE: 'Customer reference',
 };
 
 const HINTS: Record<EnvKey, string> = {
@@ -21,6 +23,8 @@ const HINTS: Record<EnvKey, string> = {
     VITE_PURSE_PROXY_URL: 'merchant backend for the v2 endpoints',
     VITE_PURSE_API_ORIGIN: 'origin the 3DS challenge posts back from (per-environment default)',
     VITE_PURSE_DROPIN_URL: 'Drop-in build (session-flow 3DS)',
+    VITE_PURSE_WALLET_TOKEN_ID: 'saved card to pay with (oneWallet token id)',
+    VITE_PURSE_CUSTOMER_REFERENCE: 'owner of the saved card',
 };
 
 function EnvRow({ envKey, onUpdate }: { envKey: EnvKey; onUpdate: () => void }) {
